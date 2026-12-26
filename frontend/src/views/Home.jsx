@@ -51,6 +51,8 @@ export default function Home() {
   // The banner switched off and the sync stuck: a dot on the gear (Settings → Show connection status).
   const trouble = useConnectionTrouble()
   const [weekOffset, setWeekOffset] = useState(0)
+  const [calView, setCalView] = useState('week')
+  const [monthOffset, setMonthOffset] = useState(0)
   // Once per app start: What's new after an update, or that a newer APK is out (components/WhatsNew.jsx).
   // Only once the profile is in: before that an upgrade looks like a fresh install and its notes are lost.
   const ready = useStore(s => s.ready)
@@ -180,14 +182,56 @@ export default function Home() {
       {rotating ? (queue ? <QueueRow S={S} today={todayISO()} onStart={onQueueStart} managed={managedQueue} /> : <div className="empty">
         {t('No rotation yet. Add routines to it in Plan.')}
         <div style={{ marginTop: 10 }}><Button size="sm" variant="tinted" onClick={() => nav('/plan')}>{t('Set up in Plan')}</Button></div>
-      </div>) : <>
-        <div className="row between" style={{ marginBottom: 8 }}>
-          <button className="iconbtn" style={{ width: 30, height: 30, fontSize: 'var(--fs-subhead)' }} onClick={() => setWeekOffset(w => w - 1)} aria-label={t('Previous week')}><Icon name="chevronLeft" /></button>
-          <div className="small muted" style={{ fontWeight: 500 }}>{wkLabel}</div>
-          <button className="iconbtn" style={{ width: 30, height: 30, fontSize: 'var(--fs-subhead)' }} onClick={() => setWeekOffset(w => w + 1)} aria-label={t('Next week')}><Icon name="chevronRight" /></button>
-        </div>
-        <div className="week">{strip}</div>
-      </>}
+      </div>) : (() => {
+        const monthDate = new Date(today.getFullYear(), today.getMonth() + monthOffset, 1)
+        const monthLabel = monthDate.toLocaleDateString(dateLocale(), { month: 'long', year: 'numeric' })
+        const firstDow = weekDayOffset(monthDate.getDay(), ws)
+        const daysInMonth = new Date(monthDate.getFullYear(), monthDate.getMonth() + 1, 0).getDate()
+        const weekHeaders = Array.from({ length: 7 }, (_, i) => {
+          const d = new Date(wkStart); d.setDate(wkStart.getDate() + i)
+          return d.toLocaleDateString(dateLocale(), { weekday: 'short' }).slice(0, 2)
+        })
+        const monthCells = []
+        if (calView === 'month') {
+          for (let i = 0; i < firstDow; i++) monthCells.push(<div key={'e' + i} />)
+          for (let day = 1; day <= daysInMonth; day++) {
+            const d = new Date(monthDate.getFullYear(), monthDate.getMonth(), day)
+            const iso = isoOf(d)
+            const eff = effectiveRoutineIds(S, iso).length > 0, ovr = S.dayPlan[iso] !== undefined, done = doneDays.has(iso)
+            const dot = done ? ' done' : dayNoteOf(S, iso) ? ' noted' : actDays.has(iso) ? ' sport' : recDays.has(iso) ? ' recov' : ovr && eff ? ' ovr' : eff ? ' plan' : ''
+            monthCells.push(<div key={iso} className={'wday' + (iso === todayISO() ? ' today' : '')} style={{ padding: '4px 0' }} {...tappable(() => dayOverrideSheet(iso))}>
+              <div className="num">{day}</div>
+              <div className={'dot' + dot} />
+            </div>)
+          }
+        }
+        return <>
+          <div className="row between" style={{ marginBottom: 8 }}>
+            <button className="iconbtn" style={{ width: 30, height: 30, fontSize: 'var(--fs-subhead)' }}
+              onClick={() => calView === 'month' ? setMonthOffset(m => m - 1) : setWeekOffset(w => w - 1)}
+              aria-label={calView === 'month' ? t('Previous month') : t('Previous week')}><Icon name="chevronLeft" /></button>
+            <button type="button" className="chip nocap" style={{ background: 'transparent', padding: '4px 10px', fontWeight: 600, fontSize: 'var(--fs-footnote)', color: 'var(--label-2)' }}
+              onClick={() => setCalView(v => v === 'week' ? 'month' : 'week')}
+              aria-expanded={calView === 'month'}>
+              <span>{calView === 'month' ? monthLabel : wkLabel}</span>
+              <Icon name={calView === 'month' ? 'chevronUp' : 'chevronDown'} style={{ fontSize: 'var(--fs-caption)' }} />
+            </button>
+            <button className="iconbtn" style={{ width: 30, height: 30, fontSize: 'var(--fs-subhead)' }}
+              onClick={() => calView === 'month' ? setMonthOffset(m => m + 1) : setWeekOffset(w => w + 1)}
+              aria-label={calView === 'month' ? t('Next month') : t('Next week')}><Icon name="chevronRight" /></button>
+          </div>
+          {calView === 'week'
+            ? <div className="week">{strip}</div>
+            : <>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 4, textAlign: 'center', marginBottom: 4 }}>
+                  {weekHeaders.map((h, i) => <div key={i} className="small dim" style={{ fontSize: 11 }}>{h}</div>)}
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 4, textAlign: 'center' }}>
+                  {monthCells}
+                </div>
+              </>}
+        </>
+      })()}
       {/* The week's plan as a countdown (#753, lib/week-left.js): "2 of 4 left this week". */}
       {left && <div className={'small dim wkleft' + (left.left > 0 ? '' : ' done')}>
         {left.left > 0 ? tn('{0} of {1} left this week', '{0} of {1} left this week', left.left, left.of) : t('All done this week. Nice.')}

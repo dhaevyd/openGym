@@ -321,18 +321,86 @@ body::before{content:'';position:fixed;inset-inline:0;top:0;height:var(--sat);z-
 }
 /* Tablet / iPad (portrait & landscape) and desktop: use the full screen instead of a 560px phone column. */
 @media (min-width: 768px) {
-  #app { max-width: 1180px; padding-inline: 28px; }
+  #app { max-width: 1440px; padding-inline: 28px; }
   .narrow { max-width: 100%; }
-  .conn-row { max-width: 1180px; }
+  .conn-row { max-width: 1440px; }
 }
-.relief-grid { display: block; }
-@media (min-width: 820px) {
+.relief-grid { display: flex; flex-direction: column; gap: 18px; }
+.relief-stage {
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 18px;
+  padding: 18px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.relief-stage-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  font-size: var(--fs-footnote); color: var(--label-2);
+}
+.relief-panel {
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 18px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.relief-step-label {
+  font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--label-2); margin-bottom: 10px;
+}
+.relief-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.relief-pill {
+  display: inline-flex; align-items: center; justify-content: center;
+  height: 36px; padding: 0 14px; border-radius: 10px;
+  font-size: var(--fs-footnote); font-weight: 500; white-space: nowrap;
+  background: rgba(255, 255, 255, 0.06); color: var(--label, #f5f5f7);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  cursor: pointer; transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+.relief-pill.on { background: var(--acc); color: #0b0b0b; border-color: transparent; font-weight: 600; }
+.relief-pain-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.relief-pain-btn {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  height: 54px; padding: 6px 4px; min-width: 0; width: 100%;
+  border-radius: 12px; text-align: center; line-height: 1.15; gap: 2px;
+  background: rgba(255, 255, 255, 0.06); color: var(--label, #fff);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  cursor: pointer; transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+.relief-pain-btn.on { background: var(--acc); color: #0b0b0b; border-color: transparent; }
+.relief-pain-btn.on.acute { background: var(--danger, #e5484d); color: #fff; border-color: transparent; }
+.relief-protocol {
+  margin-top: 10px; padding: 10px 12px; border-radius: 10px;
+  font-size: var(--fs-footnote); line-height: 1.4;
+  background: rgba(255, 255, 255, 0.04); color: var(--label-2);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}
+.relief-protocol.acute {
+  background: rgba(229, 72, 77, 0.12); color: #ff8b8e;
+  border-color: rgba(229, 72, 77, 0.35);
+}
+.relief-actions { display: flex; align-items: center; gap: 10px; margin-top: auto; padding-top: 4px; }
+.relief-actions .btn.primary { flex: 1; margin-top: 0; height: 48px; border-radius: 14px; font-weight: 700; }
+/* Portrait (phones & iPad portrait): stack vertically with the BodyMap on top.
+   Landscape (iPad landscape & desktop): 2-column split filling the viewport. */
+@media (min-width: 820px) and (orientation: landscape) {
   .relief-grid {
     display: grid;
-    grid-template-columns: minmax(320px, 1.05fr) minmax(320px, 1fr);
+    grid-template-columns: minmax(380px, 1.15fr) minmax(380px, 1fr);
     gap: 24px;
-    align-items: start;
+    align-items: stretch;
+    min-height: calc(100dvh - 200px);
   }
+  .relief-stage { padding: 24px; }
+  .relief-stage svg { flex: 1; max-height: 540px; width: 100%; margin: auto 0; }
+  .relief-panel { padding: 28px; gap: 26px; }
+  .relief-pill { height: 40px; padding: 0 16px; font-size: var(--fs-subhead); }
+  .relief-pain-btn { height: 62px; }
+  .relief-actions .btn.primary { height: 54px; font-size: var(--fs-body); }
 }
 /* Android 15 with the keyboard up: room to scroll the last field on a page above the keys.
    The tab bar stays where it is, under the keyboard, rather than riding up on it. */
@@ -1036,6 +1104,7 @@ h4.sec{
 .chips.fit{overflow:visible;flex-wrap:wrap}
 .chips.fit .chip::before{top:-7px;bottom:-7px}
 .chip{
+  display:inline-flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap;
   flex:none;padding:6px 13px;border-radius:99px;background:var(--surface);
   font-size:.875rem;font-weight:400;color:var(--label);
   letter-spacing:-.006em;transition:background var(--fast),color var(--fast),transform var(--fast) var(--ease);
@@ -3532,24 +3601,41 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
   :root[data-theme="light"] .today-row:hover{background:var(--surface-3);background:color-mix(in srgb,var(--surface-2),var(--surface-3) 85%)}
 }
 
-/* --------------------------------------------------- desktop (≥1000px) --- */
+/* --------------------------------------------------- tablet portrait (768px–999px) --- */
+@media (min-width:768px) and (max-width:999px){
+  #app{max-width:1440px;padding-top:calc(var(--conn) + 20px);padding-bottom:calc(120px + var(--sab))}
+  .conn-row{max-width:1440px}
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+  .cols>*{min-width:0}
+  #app .list{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  #modal-root .list,#app .narrow .list{display:flex;flex-direction:column}
+  .narrow{max-width:100%;margin:0 auto}
+  .tiles{grid-template-columns:repeat(4,1fr)}
+  .cols .tiles,.center .tiles{grid-template-columns:1fr 1fr}
+  #tabbar{
+    left:50%;right:auto;bottom:16px;transform:translateX(-50%);width:540px;
+    border:var(--hair) solid var(--sep-op);border-radius:var(--r-xl);
+    padding:7px 10px 9px;box-shadow:0 12px 40px -10px rgba(0,0,0,.5);
+  }
+}
+/* --------------------------------------------------- desktop & tablet landscape (≥1000px) --- */
 .cols{display:block}
 @media (min-width:1000px){
-  #app{max-width:1180px;padding-top:calc(var(--conn) + 32px);padding-bottom:calc(128px + var(--sab))}
-  .conn-row{max-width:1180px}
+  #app{max-width:1440px;padding-top:calc(var(--conn) + 24px);padding-bottom:calc(120px + var(--sab))}
+  .conn-row{max-width:1440px}
   body.resting #app{padding-bottom:calc(220px + var(--sab))}
   body.no-tabbar #app{padding-bottom:calc(40px + var(--sab))}
   body.no-tabbar.resting #app{padding-bottom:calc(130px + var(--sab))}
   .workout-end-spacer{height:40px}
-  .cols{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
   .cols>*{min-width:0}
-  #app .list{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  #app .list{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   #modal-root .list,#app .narrow .list{display:flex;flex-direction:column}
   .narrow{max-width:100%;margin:0 auto}
   .tiles{grid-template-columns:repeat(4,1fr)}
   .cols .tiles,.center .tiles{grid-template-columns:1fr 1fr}   /* a 300px dialog has no room for four */
   #tabbar{
-    left:50%;right:auto;bottom:16px;transform:translateX(-50%);width:520px;
+    left:50%;right:auto;bottom:16px;transform:translateX(-50%);width:540px;
     border:var(--hair) solid var(--sep-op);border-radius:var(--r-xl);
     padding:7px 10px 9px;box-shadow:0 12px 40px -10px rgba(0,0,0,.5);
   }

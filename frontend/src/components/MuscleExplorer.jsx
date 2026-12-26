@@ -96,16 +96,63 @@ export default function MuscleExplorer({ onPick, onDetail, onPlan, onBuild, pick
         {showAll ? t('Filter by "{0}"', profile.name) : t('Show all equipment')}
       </button>
     </div>}
-    <div className="card">
+    {mode === 'relief' ? <div className="relief-grid">
+      <div className="relief-stage">
+        <div className="relief-stage-bar">
+          <span>{selected ? terms.map(termName).join(' · ') : t('Tap the body map or pick an area')}</span>
+          {selected && <button type="button" className="relief-pill" style={{ height: 28, padding: '0 10px', fontSize: 12 }} onClick={clearAll}>{t('Clear')}</button>}
+        </div>
+        <BodyMap className="tappable" body={S.body} selected={lit} onMuscle={pick} />
+      </div>
+
+      <div className="relief-panel">
+        <div>
+          <div className="relief-step-label">{t('1 · Where does it hurt?')}</div>
+          <div className="relief-pills" role="group" aria-label={t('Target areas')}>
+            {['lower-back', 'upper-back', 'trapezius', 'front-delts', 'chest', 'lats', 'gluteal', 'hamstring', 'hip-flexors', 'quadriceps', 'calves', 'abs'].map(m => {
+              const active = terms.includes(m)
+              return <button key={m} type="button" className={'relief-pill' + (active ? ' on' : '')}
+                aria-pressed={active} onClick={() => pick(m)}>
+                {capFirst(t(MUSCLE_NAME[m]))}
+              </button>
+            })}
+          </div>
+        </div>
+
+        <div>
+          <div className="relief-step-label">{t('2 · How bad is it?')}</div>
+          <div className="relief-pain-row" role="group" aria-label={t('Pain level')}>
+            {PAIN_LABELS.map(p => {
+              const active = painLevel === p.level
+              return <button key={p.level} type="button"
+                className={'relief-pain-btn' + (active ? ' on' : '') + (active && p.level === 5 ? ' acute' : '')}
+                aria-pressed={active} onClick={() => setPainLevel(p.level)}>
+                <span style={{ fontWeight: 700, fontSize: 'var(--fs-subhead)' }}>{p.level}</span>
+                <span style={{ fontSize: '11px', fontWeight: active ? 600 : 500, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%' }}>{t(p.label)}</span>
+              </button>
+            })}
+          </div>
+          <div className={'relief-protocol' + (painLevel >= 5 ? ' acute' : '')} role={painLevel >= 5 ? 'alert' : undefined}>
+            {painLevel <= 2
+              ? t('Mobility drills, stretches & light activation (e.g. bird-dog, glute bridge).')
+              : painLevel <= 4
+                ? t('Gentle static stretches & decompression holds only — zero loading.')
+                : t('Acute pain: ultra-gentle breathing & decompression only. Stop and see a physio if sharp, radiating, or numb.')}
+          </div>
+        </div>
+
+        <div className="relief-actions">
+          <Button variant="primary" icon="sparkles" disabled={!selected} onClick={() => reliefBuilderSheet(terms, painLevel)} data-build-relief>
+            {selected ? t('Build relief session') : t('Select an area to continue')}
+          </Button>
+        </div>
+      </div>
+    </div> : <div className="card">
       {onBuild && initialMode !== 'relief' && <div style={{ marginBottom: 10 }}>
         <Segmented value={mode} onChange={setMode}
           options={[{ value: 'train', label: t('Train') }, { value: 'relief', label: t('Relief') }]} />
       </div>}
-      <div className={mode === 'relief' ? 'relief-grid' : undefined}>
-        <div>
-          <BodyMap className="tappable" body={S.body} selected={lit} onMuscle={pick} />
-        </div>
-        <div>
+      <BodyMap className="tappable" body={S.body} selected={lit} onMuscle={pick} />
       <div className="chips mx-groups" style={{ marginTop: 10 }} role="group" aria-label={t('Muscle groups')}>
         {MUSCLE_GROUPS.map(g => {
           const single = g.muscles.length === 1
@@ -126,44 +173,9 @@ export default function MuscleExplorer({ onPick, onDetail, onPlan, onBuild, pick
         <Segmented value={match} onChange={v => { setMatch(v); setShown(40) }}
           options={[{ value: 'all', label: t('All of them') }, { value: 'any', label: t('Any of them') }]} />
       </div>}
-      {/* Tap muscles, get a session (components/SessionBuilder.jsx), on the Library's explorer only. */}
-      {onBuild && mode === 'relief' && <div style={{ marginTop: 14 }}>
-        <div className="small dim" style={{ marginBottom: 8 }}>{t('Pain level')}</div>
-        <div role="group" aria-label={t('Pain level')} style={{ display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: 8 }}>
-          {PAIN_LABELS.map(p => {
-            const active = painLevel === p.level
-            const acute = active && p.level === 5
-            return <button key={p.level} type="button" className={'chip' + (active ? ' on' : '')}
-              aria-pressed={active} onClick={() => setPainLevel(p.level)}
-              style={{
-                display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-                padding: '10px 4px', minWidth: 0, width: '100%', aspectRatio: '1 / 1',
-                borderRadius: 14, textAlign: 'center', lineHeight: 1.15, gap: 3,
-                background: acute ? 'var(--danger, #e5484d)' : active ? 'var(--acc)' : 'rgba(255, 255, 255, 0.06)',
-                color: acute ? '#fff' : active ? '#0b0b0b' : 'var(--fg, #fff)',
-                border: active ? '1px solid transparent' : '1px solid rgba(255, 255, 255, 0.1)',
-                transition: 'background 120ms ease, transform 120ms ease',
-              }}>
-              <span style={{ fontWeight: 700, fontSize: 'var(--fs-headline, 17px)' }}>{p.level}</span>
-              <span style={{ fontSize: '11px', fontWeight: active ? 600 : 500, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%' }}>{t(p.label)}</span>
-            </button>
-          })}
-        </div>
-        {painLevel >= 5 && <div className="small" role="alert" style={{ marginTop: 8, color: 'var(--danger, #e5484d)' }}>
-          {t('Acute pain: ultra-gentle breathing/decompression only. Stop & see a physio if sharp, radiating, or numb.')}
-        </div>}
-      </div>}
-      {onBuild && selected && (mode === 'relief'
-        ? <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 14 }}>
-            <Button variant="primary" icon="sparkles" className="mx-build" style={{ marginTop: 0, width: '100%' }} onClick={() => reliefBuilderSheet(terms, painLevel)} data-build-relief>
-              {t('Build relief session')}</Button>
-            <Button variant="ghost" style={{ width: '100%' }} onClick={clearAll}>{t('Clear selection')}</Button>
-          </div>
-        : <Button variant="primary" icon="sparkles" className="mx-build" onClick={() => onBuild(terms)} data-build-session>
-            {t('Build a session')}</Button>)}
-        </div>
-      </div>
-    </div>
+      {onBuild && selected && <Button variant="primary" icon="sparkles" className="mx-build" onClick={() => onBuild(terms)} data-build-session>
+        {t('Build a session')}</Button>}
+    </div>}
 
     {!selected && onPick && <div className="empty"><div className="ico"><Icon name="figureStrength" /></div>{t('Choose a muscle to see exercises that train it.')}</div>}
 
