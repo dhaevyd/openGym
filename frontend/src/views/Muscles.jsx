@@ -15,7 +15,7 @@ export default function Muscles() {
   const initial = m && MUSCLES.includes(m) ? m : null
   const initialMode = params.get('mode') === 'relief' ? 'relief' : 'train'
   const back = loc.state?.from === '/stats' ? '/stats' : loc.state?.from === '/' ? '/' : '/library'
-  return <div className="narrow">
+  return <>
     <div className="hdr" style={{ alignItems: 'center', gap: 12, marginBottom: 14 }}>
       <button className="iconbtn" data-back={back} onClick={() => nav(back)} aria-label={back === '/stats' ? t('Stats') : back === '/' ? t('Home') : t('Exercises')} style={{ flexShrink: 0 }}><Icon name="chevronLeft" /></button>
       <div style={{ flex: 1, minWidth: 0 }}>
@@ -25,5 +25,5 @@ export default function Muscles() {
     </div>
 
     <MuscleExplorer key={`${initial || ''}:${initialMode}`} initial={initial} initialMode={initialMode} onDetail={exerciseDetailSheet} onPlan={addToRoutineSheet} onBuild={sessionBuilderSheet} />
-  </div>
+  </>
 }
