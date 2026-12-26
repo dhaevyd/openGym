@@ -14,6 +14,7 @@ import { Thumb } from './Media.jsx'
 import Icon from './Icon.jsx'
 import ExerciseViewToggle from './ExerciseViewToggle.jsx'
 import { Button, Segmented } from './ui.jsx'
+import { reliefBuilderSheet, PAIN_LABELS } from './ReliefBuilder.jsx'
 import { useAutoMore } from '../lib/use-auto-more.js'
 import { favIds, isFav, sortFavouritesFirst } from '../lib/favourites.js'
 
@@ -21,7 +22,7 @@ const FAV = '☆'
 
 // One explorer for the Library and every catalogue picker. Supplying `onPick` turns
 // a result into a selection; without it the explorer behaves like the normal Library.
-export default function MuscleExplorer({ onPick, onDetail, onPlan, onBuild, pickIcon = 'plus', initial = null }) {
+export default function MuscleExplorer({ onPick, onDetail, onPlan, onBuild, pickIcon = 'plus', initial = null, initialMode = 'train' }) {
   const S = useStore(s => s.S)
   // The filter (#885, #900, lib/muscle-filter.js): muscles and groups, AND by default. A group
   // chip picks the whole group and opens its muscles in the strip below, to pick one instead.
@@ -33,6 +34,8 @@ export default function MuscleExplorer({ onPick, onDetail, onPlan, onBuild, pick
   const [eq, setEq] = useState([])   // several picks, as in the Library
   const [shown, setShown] = useState(40)
   const [showAll, setShowAll] = useState(false)   // ignore the active equipment profile for this session
+  const [mode, setMode] = useState(initialMode === 'relief' ? 'relief' : 'train')
+  const [painLevel, setPainLevel] = useState(1)
   const moreRef = useAutoMore(() => setShown(s => s + 40))
   // Same rule as the Library and the picker: the active equipment profile narrows the catalogue
   // (and the per-muscle counts) unless the user asks for everything.
@@ -94,6 +97,10 @@ export default function MuscleExplorer({ onPick, onDetail, onPlan, onBuild, pick
       </button>
     </div>}
     <div className="card">
+      {onBuild && initialMode !== 'relief' && <div style={{ marginBottom: 10 }}>
+        <Segmented value={mode} onChange={setMode}
+          options={[{ value: 'train', label: t('Train') }, { value: 'relief', label: t('Relief') }]} />
+      </div>}
       <BodyMap className="tappable" body={S.body} selected={lit} onMuscle={pick} />
       <div className="chips mx-groups" style={{ marginTop: 10 }} role="group" aria-label={t('Muscle groups')}>
         {MUSCLE_GROUPS.map(g => {
@@ -116,13 +123,45 @@ export default function MuscleExplorer({ onPick, onDetail, onPlan, onBuild, pick
           options={[{ value: 'all', label: t('All of them') }, { value: 'any', label: t('Any of them') }]} />
       </div>}
       {/* Tap muscles, get a session (components/SessionBuilder.jsx), on the Library's explorer only. */}
-      {onBuild && selected && <Button variant="primary" icon="sparkles" className="mx-build" onClick={() => onBuild(terms)} data-build-session>
-        {t('Build a session')}</Button>}
+      {onBuild && mode === 'relief' && <div style={{ marginTop: 14 }}>
+        <div className="small dim" style={{ marginBottom: 8 }}>{t('Pain level')}</div>
+        <div role="group" aria-label={t('Pain level')} style={{ display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: 8 }}>
+          {PAIN_LABELS.map(p => {
+            const active = painLevel === p.level
+            const acute = active && p.level === 5
+            return <button key={p.level} type="button" className={'chip' + (active ? ' on' : '')}
+              aria-pressed={active} onClick={() => setPainLevel(p.level)}
+              style={{
+                display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+                padding: '10px 4px', minWidth: 0, width: '100%', aspectRatio: '1 / 1',
+                borderRadius: 14, textAlign: 'center', lineHeight: 1.15, gap: 3,
+                background: acute ? 'var(--danger, #e5484d)' : active ? 'var(--acc)' : 'rgba(255, 255, 255, 0.06)',
+                color: acute ? '#fff' : active ? '#0b0b0b' : 'var(--fg, #fff)',
+                border: active ? '1px solid transparent' : '1px solid rgba(255, 255, 255, 0.1)',
+                transition: 'background 120ms ease, transform 120ms ease',
+              }}>
+              <span style={{ fontWeight: 700, fontSize: 'var(--fs-headline, 17px)' }}>{p.level}</span>
+              <span style={{ fontSize: '11px', fontWeight: active ? 600 : 500, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%' }}>{t(p.label)}</span>
+            </button>
+          })}
+        </div>
+        {painLevel >= 5 && <div className="small" role="alert" style={{ marginTop: 8, color: 'var(--danger, #e5484d)' }}>
+          {t('Acute pain: ultra-gentle breathing/decompression only. Stop & see a physio if sharp, radiating, or numb.')}
+        </div>}
+      </div>}
+      {onBuild && selected && (mode === 'relief'
+        ? <div className="row" style={{ gap: 8, marginTop: 12 }}>
+            <Button variant="primary" icon="sparkles" className="mx-build" style={{ marginTop: 0, flex: 1 }} onClick={() => reliefBuilderSheet(terms, painLevel)} data-build-relief>
+              {t('Build relief session')}</Button>
+            <Button variant="ghost" onClick={clearAll}>{t('Clear')}</Button>
+          </div>
+        : <Button variant="primary" icon="sparkles" className="mx-build" onClick={() => onBuild(terms)} data-build-session>
+            {t('Build a session')}</Button>)}
     </div>
 
     {!selected && onPick && <div className="empty"><div className="ico"><Icon name="figureStrength" /></div>{t('Choose a muscle to see exercises that train it.')}</div>}
 
-    {selected && <>
+    {selected && mode !== 'relief' && <>
       <div className="row between" style={{ margin: '2px 0 10px' }}>
         <h4 className="sec" style={{ margin: 0 }}>{t('Exercises for {0}', terms.map(termName).join(match === 'all' ? ' + ' : ' / '))}</h4>
         <Button size="sm" variant="ghost" onClick={clearAll}>{t('Clear selection')}</Button>

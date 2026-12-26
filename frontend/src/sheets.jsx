@@ -1,4 +1,5 @@
 import { tempoSheet } from './components/Tempo.jsx'
+import { saveReliefFeedback } from './components/ReliefBuilder.jsx'
 import { useCircuit } from './store/useCircuit.js'
 import { CircuitResults } from './components/CircuitCard.jsx'
 import { normalizeTempo, repSec } from './lib/tempo.js'
@@ -4449,7 +4450,7 @@ export function repeatWorkout(w, close) {
 // A built session (components/SessionBuilder.jsx, lib/session-builder.js) as a freestyle workout
 // dated today: each exercise built the way one added to a running session is (buildSessionEntry),
 // so it opens at last time's numbers, or the pick's own sets and reps for an exercise new to you.
-export function startBuiltSession(cfgs, name, close) {
+export function startBuiltSession(cfgs, name, close, opts = {}) {
   const st = S()
   if (st.active) { toast(t('Finish the current workout first.')); return }
   const go = bw => {
@@ -4461,13 +4462,14 @@ export function startBuiltSession(cfgs, name, close) {
         id: uid(), d: todayISO(), start: Date.now(), tz: deviceZone(), routineIds: [],
         name: name || t('Freestyle'), bw: bw || null, cur: 0, entries,
         workoutView: s.workoutView || 'cards',
+        ...(opts.relief ? { relief: opts.relief } : {}),
       }
     })
     useUI.getState().stopRest()
     if (close) closeThenNav(close, '/workout'); else navToWorkout()
     autoGymHere()
   }
-  if (st.weighIn === false || !isOn(st, 'body')) { go(null); return }
+  if (opts.relief || st.weighIn === false || !isOn(st, 'body')) { go(null); return }
   if (close) close()
   bwSheet({ required: true, onDone: go })
 }
@@ -4892,13 +4894,14 @@ export const supersetSheet = (meta, onSave, opts = {}) => ui().openSheet(close =
 
 // Shown when the last exercise's last set is checked — finish, or keep going.
 function WorkoutComplete({ close }) {
+  const isRelief = !!S().active?.relief
   return <div style={{ textAlign: 'center', padding: '8px 0' }}>
-    <div style={{ fontSize: '2.75rem', display: 'flex', justifyContent: 'center', color: 'var(--acc-ink)' }}><Icon name="checkCircle" /></div>
-    <h3 style={{ margin: '8px 0' }}>{t("That's the whole workout!")}</h3>
-    <div className="muted small" style={{ marginBottom: 16 }}>{t('All exercises done. Nice work! Finish up, or add another one if you’ve got more in you.')}</div>
-    <Button variant="primary" icon="flag" onClick={() => { close(); finishWorkout() }}>{t('Finish workout')}</Button>
+    <div style={{ fontSize: '2.75rem', display: 'flex', justifyContent: 'center', color: 'var(--acc-ink)' }}><Icon name={isRelief ? 'sparkles' : 'checkCircle'} /></div>
+    <h3 style={{ margin: '8px 0' }}>{isRelief ? t('Relief session done!') : t("That's the whole workout!")}</h3>
+    <div className="muted small" style={{ marginBottom: 16 }}>{isRelief ? t('All relief moves completed. Wrap up and log how it feels.') : t('All exercises done. Nice work! Finish up, or add another one if you’ve got more in you.')}</div>
+    <Button variant="primary" icon="flag" onClick={() => { close(); finishWorkout() }}>{isRelief ? t('Finish relief session') : t('Finish workout')}</Button>
     <div style={{ height: 8 }} />
-    <Button onClick={() => { close(); useUI.getState().toast(t('Keep going: tap “+ Add exercise” below')) }}>{t('Continue workout')}</Button>
+    <Button onClick={() => { close(); useUI.getState().toast(t('Keep going: tap “+ Add exercise” below')) }}>{isRelief ? t('Keep going') : t('Continue workout')}</Button>
   </div>
 }
 export const workoutCompleteSheet = () => ui().openSheet(close => <WorkoutComplete close={close} />, { kind: 'center' })
@@ -5148,6 +5151,31 @@ function UpdateRoutine({ offers }) {
 
 function FinishSummary({ w, prs, e1prs = [], additions = [], offers = [], close }) {
   const st = useStore(s => s.S)
+  const [reliefOutcome, setReliefOutcome] = useState(null)
+  if (w.relief) {
+    const pick = outcome => {
+      setReliefOutcome(outcome)
+      saveReliefFeedback({ muscles: w.relief.muscles || [], painLevel: w.relief.painLevel || 1, outcome })
+      useUI.getState().toast(t('Saved feedback: {0}', outcome))
+    }
+    return <div style={{ textAlign: 'center', padding: '8px 0' }}>
+      <div className="fin-x"><button type="button" className="iconbtn" aria-label={t('Close')} onClick={() => closeThenNav(close, '/home')}><Icon name="xmark" /></button></div>
+      <div style={{ fontSize: '2.75rem', display: 'flex', justifyContent: 'center', color: 'var(--acc-ink)' }}><Icon name="sparkles" /></div>
+      <h3 style={{ margin: '8px 0' }}>{t('Relief session complete')}</h3>
+      <div className="muted small" style={{ marginBottom: 14 }}>{w.name}</div>
+      <div className="tiles fin" style={{ textAlign: 'start', marginBottom: 14 }}>
+        <div className="tile"><div className="l">{t('Duration')}</div><div className="v v-sm">{fmtDur(w.end - w.start)}</div></div>
+        <div className="tile"><div className="l">{t('Moves')}</div><div className="v v-sm">{(w.entries || []).length}</div></div>
+      </div>
+      <div className="small dim" style={{ marginBottom: 8 }}>{t('How does it feel now?')}</div>
+      <div className="row" style={{ gap: 8, justifyContent: 'center', marginBottom: 16 }}>
+        {['Better', 'Same', 'Tighter'].map(o => <button key={o} type="button" className={'chip' + (reliefOutcome === o ? ' on' : '')} onClick={() => pick(o)}>{t(o)}</button>)}
+      </div>
+      <div className="fin-actions">
+        <Button variant="primary" onClick={() => closeThenNav(close, '/home')}>{t('Done')}</Button>
+      </div>
+    </div>
+  }
   const trained = loadOfWorkouts([w])
   return <div style={{ textAlign: 'center', padding: '8px 0' }}>
     {/* Sticky, so the summary can be left from the top however far it has been scrolled. */}
@@ -5228,6 +5256,18 @@ function doFinishWorkout({ end: endAt, auto, kcal } = {}) {
   const st = S()
   const A = st.active
   if (!A) return
+  if (A.relief) {
+    const end = Date.now()
+    const mins = Math.max(1, Math.round((end - (A.start || end)) / 60000))
+    const w = { id: A.id, d: A.d || todayISO(), start: A.start || end, end, name: A.name, entries: A.entries || [], relief: A.relief }
+    update(s => {
+      s.recoverySessions = { ...(s.recoverySessions || {}), [A.id]: { d: w.d, kind: 'relief', min: mins, note: A.name || t('Pain Relief'), _ts: end } }
+      s.active = null
+    })
+    useUI.getState().stopRest()
+    ui().openSheet(close => <FinishSummary w={w} prs={[]} close={close} />, { kind: 'full' })
+    return
+  }
   const past = !!A.backfill
   // A workout logged into the past is held against the history before it, the way an edit of a
   // saved one is (rebuildPrHistory, below): it gains a badge it leads with, and a later session
@@ -5249,6 +5289,7 @@ function doFinishWorkout({ end: endAt, auto, kcal } = {}) {
     nameFor: ids => deriveSessionName(ids.map(id => (st.routines || []).find(r => r && r.id === id)?.name).filter(Boolean)),
   })
   w.vol = workoutVolume(w)
+  if (A.relief) w.relief = A.relief
   // A run/walk session's step up its ladder was only noted when the run ended (store/useCircuit.js);
   // it is taken below, with the save, and the saved workout does not carry it.
   if (Array.isArray(w.circuits)) w.circuits = withoutAdvances(w.circuits)

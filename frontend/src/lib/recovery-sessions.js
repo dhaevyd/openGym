@@ -14,11 +14,11 @@
 // deleted key, which the other device's copy would bring straight back.
 import { NOTE_MAX } from './history.ts'
 
-export const RECOVERY_KINDS = ['sauna', 'cold', 'massage', 'stretch', 'walk', 'other']
-export const RECOVERY_LABEL = { sauna: 'Sauna', cold: 'Ice bath', massage: 'Massage', stretch: 'Mobility', walk: 'Easy walk', other: 'Other recovery' }
-export const RECOVERY_ICON = { sauna: 'flame', cold: 'snowflake', massage: 'heart', stretch: 'stretch', walk: 'steps', other: 'sparkles' }
+export const RECOVERY_KINDS = ['sauna', 'cold', 'massage', 'stretch', 'relief', 'walk', 'other']
+export const RECOVERY_LABEL = { sauna: 'Sauna', cold: 'Ice bath', massage: 'Massage', stretch: 'Mobility', relief: 'Pain Relief', walk: 'Easy walk', other: 'Other recovery' }
+export const RECOVERY_ICON = { sauna: 'flame', cold: 'snowflake', massage: 'heart', stretch: 'stretch', relief: 'sparkles', walk: 'steps', other: 'sparkles' }
 // The durations the sheet offers in one tap, in minutes, per kind (a typed one is fine too).
-export const RECOVERY_PRESETS = { sauna: [10, 15, 20], cold: [2, 3, 5], massage: [30, 45, 60], stretch: [10, 20, 30], walk: [20, 30, 45], other: [10, 20, 30] }
+export const RECOVERY_PRESETS = { sauna: [10, 15, 20], cold: [2, 3, 5], massage: [30, 45, 60], stretch: [10, 20, 30], relief: [10, 15, 20], walk: [20, 30, 45], other: [10, 20, 30] }
 export const RECOVERY_MIN_MAX = 600
 
 const isMap = v => !!v && typeof v === 'object' && !Array.isArray(v)

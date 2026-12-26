@@ -158,6 +158,8 @@ function StartChooser() {
     {others.length > 0 && <OtherRoutines routines={others} />}
     <div style={{ height: 14 }} />
     <Button icon="shuffle" onClick={() => startFlow([])}>{t('Freestyle workout (pick as you go)')}</Button>
+    <div style={{ height: 10 }} />
+    <Button variant="tinted" icon="sparkles" onClick={() => nav('/muscles?mode=relief', { state: { from: '/workout' } })}>{t('Build a relief plan')}</Button>
     {!S.routines.length && <><div style={{ height: 10 }} /><Button variant="primary" onClick={() => nav('/plan')}>{t('Build a plan first')}</Button></>}
   </div>
 }

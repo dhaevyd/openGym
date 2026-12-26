@@ -14,7 +14,7 @@ import { exOr } from '../lib/exercises.ts'
 import { speedUnitOf } from '../lib/speed.js'
 import { glyphOf } from '../lib/glyphs.js'
 import { leftoversBefore } from '../lib/leftovers.js'
-import { navToWorkout } from '../lib/nav.js'
+import { nav, navToWorkout } from '../lib/nav.js'
 import { Button, Row } from './ui.jsx'
 import MiniBodyMap from './MiniBodyMap.jsx'
 import { Thumb } from './Media.jsx'
@@ -109,6 +109,8 @@ function StartPicker({ close }) {
         onClick={() => { close(); activitySheet({ day: today }) }} />
       <Row icon="sparkles" iconTint="var(--teal)" title={t('Log recovery')} subtitle={t('Sauna, ice bath, massage, mobility')} accessory="chevron"
         onClick={() => { close(); recoverySheet({ day: today }) }} />
+      <Row icon="heart" iconTint="var(--orange)" title={t('Build a relief plan')} subtitle={t('Targeted stretches for tight or painful areas')} accessory="chevron"
+        onClick={() => { close(); nav('/muscles?mode=relief') }} />
     </div>
     <Button variant="ghost" className="dim" onClick={close}>{t('Cancel')}</Button>
   </>

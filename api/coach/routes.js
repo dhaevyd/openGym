@@ -14,6 +14,9 @@ import { disconnectSession, PROVIDER as CHATGPT } from './adapters/chatgpt.js';
 import { canDropPrivileges, privilegeRefusal } from './adapters/spawn.js';
 import { DATA_CATEGORIES } from './core/payload.js';
 import { validateBaseUrl, validateHeaders, baseUrlFor } from './core/providers.js';
+import { EXERCISES } from './core/library-data.js';
+import { extractJSON } from './core/parse.js';
+import { filterReliefCandidates, buildReliefPrompt, validateReliefResult, painTierFor, redFlagFor } from './core/relief.js';
 
 // Job failures the user sees, in the app's own voice. The raw provider detail never reaches
 // them — it goes to the admin card, which is where someone can act on it (FR-47).
@@ -159,6 +162,92 @@ export function coachRoutes({ json, readBody, readSession, requireAdmin }) {
         });
         json(res, 202, { job });
       } catch (e) { failEnqueue(res, e); }
+    },
+
+    // Pain Relief session builder: pre-filters the catalogue to ~20-40 matching stretches /
+    // decompression / gentle rehab moves, calls the configured OpenAI-compatible model (e.g.
+    // qwen-14b) for strict JSON, and validates every returned ID against the candidate list.
+    'POST /api/coach/relief': async (req, res) => {
+      const user = readSession(req);
+      if (!user) return json(res, 401, { error: 'not signed in' });
+      const body = await readBody(req);
+      const muscles = Array.isArray(body.muscles) ? body.muscles.map(String).filter(Boolean).slice(0, 6) : [];
+      if (!muscles.length) return json(res, 400, { error: 'at least one muscle is required', code: 'invalid' });
+      const painLevel = Math.min(5, Math.max(1, Math.round(Number(body.painLevel) || 1)));
+      const recentWorkouts = Array.isArray(body.recentWorkouts) ? body.recentWorkouts.slice(0, 5) : [];
+      const feedback = Array.isArray(body.feedback) ? body.feedback.slice(-10) : [];
+
+      const candidates = filterReliefCandidates(EXERCISES, muscles, painLevel, 35);
+      if (!candidates.length) {
+        return json(res, 200, {
+          exercises: [],
+          note: 'No matching gentle relief moves found for that selection.',
+          painLevel,
+          tier: painTierFor(painLevel),
+          redFlag: redFlagFor(painLevel),
+          candidateCount: 0,
+          fallback: true
+        });
+      }
+
+      const fallbackExercises = () => ({
+        exercises: candidates.slice(0, Math.min(5, candidates.length)).map(c => ({
+          id: c.id,
+          name: c.n,
+          sets: 1,
+          holdSec: painLevel >= 3 ? 45 : 30,
+          reps: null,
+          cue: painLevel >= 5 ? 'Breathe slowly and stop if pain increases.' : 'Move gently within a pain-free range.'
+        })),
+        note: 'Built from filtered relief moves while AI Coach is unavailable.',
+        painLevel,
+        tier: painTierFor(painLevel),
+        redFlag: redFlagFor(painLevel),
+        candidateCount: candidates.length,
+        fallback: true
+      });
+
+      const cfg = cfgStore.load();
+      const baseUrl = baseUrlFor(cfg.provider, cfg) || process.env.RELIEF_BASE_URL || 'http://100.98.51.74:12345/v1';
+      const model = cfg.model || process.env.RELIEF_MODEL || 'qwen-14b';
+      const apiKey = cfg.apiKey || process.env.RELIEF_API_KEY || '';
+      if (!baseUrl) {
+        return json(res, 200, fallbackExercises());
+      }
+
+      try {
+        const { system, user: userMsg } = buildReliefPrompt({ muscles, painLevel, candidates, recentWorkouts, feedback });
+        const url = baseUrl.replace(/\/+$/, '') + '/chat/completions';
+        const headers = { 'Content-Type': 'application/json', ...(cfg.headers || {}) };
+        if (apiKey) headers.Authorization = 'Bearer ' + apiKey;
+        const r = await fetch(url, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({
+            model,
+            temperature: 0,
+            max_tokens: 800,
+            messages: [
+              { role: 'system', content: system },
+              { role: 'user', content: userMsg }
+            ]
+          }),
+          signal: AbortSignal.timeout(45000)
+        });
+        if (!r.ok) {
+          return json(res, 200, { ...fallbackExercises(), error: `provider HTTP ${r.status}` });
+        }
+        const data = await r.json();
+        const text = data?.choices?.[0]?.message?.content || '';
+        const parsed = extractJSON(text);
+        const result = validateReliefResult(parsed, candidates, painLevel);
+        if (!result.exercises.length) {
+          return json(res, 200, { ...fallbackExercises(), error: 'no valid candidate IDs returned' });
+        }
+        json(res, 200, { ...result, candidateCount: candidates.length, fallback: false });
+      } catch (e) {
+        json(res, 200, { ...fallbackExercises(), error: e?.message || 'request failed' });
+      }
     },
 
     /* How this profile sits against everyone else on the instance who opted in: medians only,

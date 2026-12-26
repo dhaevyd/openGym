@@ -13,11 +13,17 @@ export default function Muscles() {
   const [params] = useSearchParams()
   const m = params.get('m')
   const initial = m && MUSCLES.includes(m) ? m : null
-  const back = loc.state?.from === '/stats' ? '/stats' : '/library'
-  return <>
-    <div className="hdr"><button className="iconbtn" data-back={back} onClick={() => nav(back)} aria-label={back === '/stats' ? t('Stats') : t('Exercises')}><Icon name="chevronLeft" /></button>
-      <div style={{ flex: 1, marginInlineStart: 12 }}><h1>{t('Explore muscles')}</h1><div className="sub">{t('Choose a muscle to see exercises that train it, or build a session from it.')}</div></div></div>
+  const initialMode = params.get('mode') === 'relief' ? 'relief' : 'train'
+  const back = loc.state?.from === '/stats' ? '/stats' : loc.state?.from === '/' ? '/' : '/library'
+  return <div className="narrow">
+    <div className="hdr" style={{ alignItems: 'center', gap: 12, marginBottom: 14 }}>
+      <button className="iconbtn" data-back={back} onClick={() => nav(back)} aria-label={back === '/stats' ? t('Stats') : back === '/' ? t('Home') : t('Exercises')} style={{ flexShrink: 0 }}><Icon name="chevronLeft" /></button>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <h1 style={{ margin: 0, lineHeight: 1.15 }}>{initialMode === 'relief' ? t('Pain Relief') : t('Explore muscles')}</h1>
+        <div className="sub" style={{ marginTop: 2 }}>{initialMode === 'relief' ? t('Select the area and rate your pain.') : t('Choose a muscle to see exercises that train it, or build a session from it.')}</div>
+      </div>
+    </div>
 
-    <MuscleExplorer key={initial || ''} initial={initial} onDetail={exerciseDetailSheet} onPlan={addToRoutineSheet} onBuild={sessionBuilderSheet} />
-  </>
+    <MuscleExplorer key={`${initial || ''}:${initialMode}`} initial={initial} initialMode={initialMode} onDetail={exerciseDetailSheet} onPlan={addToRoutineSheet} onBuild={sessionBuilderSheet} />
+  </div>
 }

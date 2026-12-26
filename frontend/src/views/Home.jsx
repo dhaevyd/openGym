@@ -161,8 +161,13 @@ export default function Home() {
   return <div className="narrow">
     <div className="hdr">
       <SeasonDeco spot="header-bats" />
-      <div><h1>{user ? t('Hi {0}', user.name) : 'openGym'}</h1><div className="sub">{today.toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long' })}</div></div>
-      <button className="iconbtn" data-tour="settings-gear" onClick={() => nav('/settings')} aria-label={trouble ? t('Settings') + ', ' + t('Connection problem') : t('Settings')}><Icon name="gear" />{trouble && <span className="tab-dot" aria-hidden="true" />}</button>
+      <div style={{ minWidth: 0, flex: 1 }}><h1>{user ? t('Hi {0}', user.name) : 'openGym'}</h1><div className="sub">{today.toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long' })}</div></div>
+      <div className="row" style={{ gap: 6, alignItems: 'center', flexShrink: 0 }}>
+        <button type="button" className="chip on nocap" data-pain-relief-btn style={{ display: 'inline-flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, height: 34, padding: '0 12px', borderRadius: 999, whiteSpace: 'nowrap', flexShrink: 0, fontSize: 'var(--fs-footnote)', fontWeight: 600, lineHeight: 1 }} onClick={() => nav('/muscles?mode=relief', { state: { from: '/' } })}>
+          <Icon name="sparkles" style={{ fontSize: 'var(--fs-footnote)', flexShrink: 0 }} /><span>{t('Relief')}</span>
+        </button>
+        <button className="iconbtn" data-tour="settings-gear" onClick={() => nav('/settings')} aria-label={trouble ? t('Settings') + ', ' + t('Connection problem') : t('Settings')}><Icon name="gear" />{trouble && <span className="tab-dot" aria-hidden="true" />}</button>
+      </div>
     </div>
     <TrainerNotice />
 
