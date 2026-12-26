@@ -101,7 +101,11 @@ export default function MuscleExplorer({ onPick, onDetail, onPlan, onBuild, pick
         <Segmented value={mode} onChange={setMode}
           options={[{ value: 'train', label: t('Train') }, { value: 'relief', label: t('Relief') }]} />
       </div>}
-      <BodyMap className="tappable" body={S.body} selected={lit} onMuscle={pick} />
+      <div className={mode === 'relief' ? 'relief-grid' : undefined}>
+        <div>
+          <BodyMap className="tappable" body={S.body} selected={lit} onMuscle={pick} />
+        </div>
+        <div>
       <div className="chips mx-groups" style={{ marginTop: 10 }} role="group" aria-label={t('Muscle groups')}>
         {MUSCLE_GROUPS.map(g => {
           const single = g.muscles.length === 1
@@ -150,13 +154,15 @@ export default function MuscleExplorer({ onPick, onDetail, onPlan, onBuild, pick
         </div>}
       </div>}
       {onBuild && selected && (mode === 'relief'
-        ? <div className="row" style={{ gap: 8, marginTop: 12 }}>
-            <Button variant="primary" icon="sparkles" className="mx-build" style={{ marginTop: 0, flex: 1 }} onClick={() => reliefBuilderSheet(terms, painLevel)} data-build-relief>
+        ? <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 14 }}>
+            <Button variant="primary" icon="sparkles" className="mx-build" style={{ marginTop: 0, width: '100%' }} onClick={() => reliefBuilderSheet(terms, painLevel)} data-build-relief>
               {t('Build relief session')}</Button>
-            <Button variant="ghost" onClick={clearAll}>{t('Clear')}</Button>
+            <Button variant="ghost" style={{ width: '100%' }} onClick={clearAll}>{t('Clear selection')}</Button>
           </div>
         : <Button variant="primary" icon="sparkles" className="mx-build" onClick={() => onBuild(terms)} data-build-session>
             {t('Build a session')}</Button>)}
+        </div>
+      </div>
     </div>
 
     {!selected && onPick && <div className="empty"><div className="ico"><Icon name="figureStrength" /></div>{t('Choose a muscle to see exercises that train it.')}</div>}
